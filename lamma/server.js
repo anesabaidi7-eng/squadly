@@ -25,7 +25,7 @@ io.on('connection',s=>{
   });
   on('status',(u,d)=>{
     if(!['Online','Playing','Need a player','Studying','Busy'].includes(d.status))return;
-    u.status=d.status;u.note=str(d.note,40);u.since=Date.now();list();
+    u.status=d.status;u.tok=['star','heart','bolt','events','crown'].includes(d.tok)?d.tok:'';u.note=str(d.note,40);u.since=Date.now();list();
     if(d.status==='Need a player')s.to('in').emit('invite',{name:u.name,note:u.note});
   });
   on('voice-join',(u,d)=>{
