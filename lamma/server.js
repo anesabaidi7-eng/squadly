@@ -25,7 +25,7 @@ io.on('connection',s=>{
   });
   on('status',(u,d)=>{
     if(!['Online','Playing','Need a player','Studying','Busy'].includes(d.status))return;
-    u.status=d.status;u.tok=['star','heart','bolt','events','crown'].includes(d.tok)?d.tok:'';u.note=str(d.note,40);u.since=Date.now();list();
+    u.status=d.status;u.tok=['star','heart','bolt','events','crown','cat','frog','bear','robot','alien','king'].includes(d.tok)?d.tok:'';u.note=str(d.note,40);u.since=Date.now();list();
     if(d.status==='Need a player')s.to('in').emit('invite',{name:u.name,note:u.note});
   });
   on('voice-join',(u,d)=>{
@@ -33,6 +33,7 @@ io.on('connection',s=>{
     const peers=[...users].filter(([,x])=>x.voice===d.room).map(([id])=>id);
     u.voice=d.room; s.emit('peers',peers); list();
   });
+  on('sfx',(u,d)=>{if(!u.voice||Date.now()-(u.sfx||0)<1500)return;u.sfx=Date.now();for(const [id,x] of users)if(x.voice===u.voice)io.to(id).emit('sfx',{name:String(d.name).slice(0,10),from:u.name})});
   on('voice-leave',u=>{leave(u);list()});
   on('signal',(u,d)=>{const t=users.get(d.to); if(t&&u.voice&&t.voice===u.voice)io.to(d.to).emit('signal',{from:s.id,data:d.data})});
   function leave(u){ if(!u.voice)return; for(const [id,x] of users) if(id!==s.id&&x.voice===u.voice)io.to(id).emit('left',s.id); u.voice=null; }
