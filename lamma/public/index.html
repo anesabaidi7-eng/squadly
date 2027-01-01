@@ -46,6 +46,12 @@ body::after{content:'';position:fixed;z-index:-1;width:320px;height:320px;border
 .shop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.shop button{flex-direction:column;padding:14px 6px}
 .sw{width:100%;height:28px;border-radius:9px}.pad{width:100%;height:110px;font-size:20px;margin-top:8px}
 button.go{box-shadow:0 4px 0 #0f9e6c}button.on{box-shadow:0 4px 0 #c79300}
+.ch{width:52px;height:52px;stroke:none;animation:bob 2s ease-in-out infinite}.msg .ch{width:96px;height:96px;display:block}.av .ch{width:58px;height:58px}@keyframes bob{50%{transform:translateY(-5px) rotate(4deg)}}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.pads button{height:72px;font-weight:700;color:#1d1147;box-shadow:0 5px 0 #0004;border-radius:20px}
+.pads button:nth-child(4n+1){background:var(--sun)}.pads button:nth-child(4n+2){background:var(--mint)}.pads button:nth-child(4n+3){background:var(--sky)}.pads button:nth-child(4n){background:#ff8fc0}
+header{border-radius:0 0 26px 26px;box-shadow:0 8px 24px #0006}h1{letter-spacing:1px;text-shadow:0 3px 0 #0004}
+button:hover{filter:brightness(1.15)}input{border:2px solid #ffffff26}input:focus,button:focus-visible{outline:3px solid var(--sun)}
+.box b{font-size:18px}.hero .av{box-shadow:0 0 0 4px #ffffff40}nav{box-shadow:0 -4px 24px #0005}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <div id="login"><h1>Squadly</h1><input id="ln" placeholder="Your name" maxlength="16"><input id="lc" type="password" placeholder="Room code"><button class="go" id="enter">Join the squad</button><p id="err"></p></div><div id="audios"></div>
@@ -75,7 +81,26 @@ function xp(n){const a=Math.floor(S.xp/50);S.xp+=n;S.coins+=n;if(Math.floor(S.xp
 const SK={violet:['Violet',0,'#1d1147','#5b2aa8','#2c1c66'],ocean:['Ocean',80,'#062a44','#0b7a9e','#0d4466'],sunset:['Sunset',120,'#3a1030','#d6475f','#6b2148'],forest:['Forest',120,'#08291f','#1f8a5b','#104434'],gold:['Royal gold',300,'#1c1503','#8a6a0f','#3d2f08']};
 const TK={star:40,heart:40,bolt:70,events:100,crown:200};
 function skin(){const k=SK[S.skin]||SK.violet,r=document.documentElement.style;r.setProperty('--bg',k[2]);r.setProperty('--bg2',k[3]);r.setProperty('--card',k[4])}
-function avatar(u){const a=h('span',u.tok&&TK[u.tok]?'':u.name[0].toUpperCase(),'av');if(TK[u.tok])a.append(ic(u.tok));return a}
+const CH={cat:[60,'#ff9f45','<path d="M8 22L10 4l12 10zM40 22L38 4 26 14z"/>'],frog:[80,'#3ecf6a','<circle cx="13" cy="13" r="8"/><circle cx="35" cy="13" r="8"/>'],bear:[100,'#b07a4f','<circle cx="10" cy="13" r="8"/><circle cx="38" cy="13" r="8"/>'],robot:[150,'#8fb7c9','<path d="M22 3h4v12h-4z"/><circle cx="24" cy="5" r="4"/>'],alien:[200,'#b58cff','<path d="M6 4l14 12-6 4zM42 4L28 16l6 4z"/>'],king:[350,'#ffd23f','<path d="M10 16L8 3l9 7 7-9 7 9 9-7-2 13z"/>']};
+function chr(k){const t=document.createElement('template');t.innerHTML='<svg class="ch" viewBox="0 0 48 48" role="img" aria-label="'+k+'"><g fill="'+CH[k][1]+'">'+CH[k][2]+'<rect x="6" y="12" width="36" height="33" rx="'+(k==='robot'?6:17)+'"/></g><circle cx="17" cy="26" r="5" fill="#fff"/><circle cx="31" cy="26" r="5" fill="#fff"/><circle cx="18" cy="27" r="2.5" fill="#1d1147"/><circle cx="30" cy="27" r="2.5" fill="#1d1147"/><path d="M18 35q6 6 12 0" fill="none" stroke="#1d1147" stroke-width="2.5" stroke-linecap="round"/></svg>';return t.content.firstChild}
+const SFX={Cheer:[523,659,784,1047],Laugh:[600,500,600,500,600],Sad:[400,350,300,200],Alarm:[900,600,900,600]};
+const LAUGH={Haha:[260,6,.17,-6],Giggle:[520,8,.11,8],Evil:[130,7,.25,-4],Cartoon:[380,9,.13,22]};
+function laugh(k){if(S.mute)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const[f,n,d,step]=LAUGH[k];
+  for(let i=0;i<n;i++){const t=ac.currentTime+i*d,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f+i*step+30,t);o.frequency.exponentialRampToValueAtTime((f+i*step)*.8,t+d*.7);
+    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.5,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+d*.8);
+    [800,1200].forEach(h=>{const q=ac.createBiquadFilter();q.type='bandpass';q.frequency.value=h;q.Q.value=6;o.connect(q).connect(g)});g.connect(ac.destination);o.start(t);o.stop(t+d)}}
+const VOX=['Normal','Deep','Chipmunk','Robot','Echo','Radio'];let vox='Normal',src,out,nodes=[];
+function shifter(r){const p=ac.createScriptProcessor(1024,1,1),N=8192,W=2048,buf=new Float32Array(N);let w=0,ph=0;
+  p.onaudioprocess=e=>{const a=e.inputBuffer.getChannelData(0),o=e.outputBuffer.getChannelData(0);for(let i=0;i<a.length;i++){buf[w]=a[i];ph=(ph+(1-r)/W+1)%1;let y=0;
+    for(const k of[0,.5]){const q=(ph+k)%1,x=(w-q*W-2+N)%N,j=x|0,f=x-j;y+=(buf[j]*(1-f)+buf[(j+1)%N]*f)*Math.sin(Math.PI*q)**2}o[i]=y;w=(w+1)%N}};return p}
+function setFx(){if(!src)return;src.disconnect();nodes.forEach(n=>{n.disconnect();if(n.stop)n.stop();if(n.onaudioprocess)n.onaudioprocess=null});nodes=[];
+  const use=(...n)=>{nodes.push(...n)};
+  if(vox==='Deep'||vox==='Chipmunk'){const p=shifter(vox==='Deep'?.72:1.55);src.connect(p).connect(out);use(p)}
+  else if(vox==='Robot'){const g=ac.createGain(),o=ac.createOscillator();g.gain.value=0;o.frequency.value=55;o.connect(g.gain);src.connect(g).connect(out);o.start();use(g,o)}
+  else if(vox==='Echo'){const d=ac.createDelay(),f=ac.createGain();d.delayTime.value=.22;f.gain.value=.4;src.connect(out);src.connect(d).connect(f).connect(d);d.connect(out);use(d,f)}
+  else if(vox==='Radio'){const q=ac.createBiquadFilter();q.type='bandpass';q.frequency.value=1700;q.Q.value=2.5;src.connect(q).connect(out);use(q)}
+  else src.connect(out)}
+function avatar(u){if(CH[u.tok]){const a=h('span','','av');a.append(chr(u.tok));return a}const a=h('span',u.tok&&TK[u.tok]?'':u.name[0].toUpperCase(),'av');if(TK[u.tok])a.append(ic(u.tok));return a}
 function buy(list,key,cost,use){if(!S[list].includes(key)){if(S.coins<cost)return toast('You need '+cost+' points');S.coins-=cost;S[list].push(key);burst('star');beep(523,784,1047)}use();save();head();draw()}
 function backup(v){
   const i=h('input');i.placeholder='Paste a save code';
@@ -100,7 +125,7 @@ chat(v){v.append(row(...Object.keys(msgs).map(r=>h('button','# '+r,S.room===r?'o
   const i=h('input');i.placeholder='Message #'+S.room;i.maxLength=800;
   const send=()=>{const t=i.value.trim();if(!t)return;io_.emit('msg',{ch:S.room,text:t});i.value='';beep(660,880);mark('msg');xp(3)};
   i.onkeydown=e=>{if(e.key==='Enter')send()};
-  v.append(log,row(i,h('button','Send','go',send)))},
+  v.append(log,row(i,h('button','Send','go',send)),row(...S.toks.filter(k=>CH[k]).map(k=>{const b=h('button','','',()=>io_.emit('msg',{ch:S.room,text:':'+k+':'}));b.append(chr(k));return b})))},
 play(v){const d=add(h('div','','big'),face(1),face(6));
   v.append(box(h('b','Dice battle'),d,btn('play','Roll against the computer','go',()=>{const a=1+Math.random()*6|0,c=1+Math.random()*6|0;d.replaceChildren(face(a),face(c));beep(300,400,500);if(a>c){mark('win');burst('star');toast('You win! +15 XP');xp(15)}else toast(a<c?'Computer wins':'Draw')})));
   const p=box(h('b','Tonight we play'));['Minecraft','Fortnite','Among Us'].forEach((g,n)=>p.append(h('button',g+' · '+S.votes[n]+' votes','vote'+(S.voted===n?' on':''),()=>{if(S.voted!==null)S.votes[S.voted]--;S.votes[n]++;S.voted=n;beep(600,800);save();draw()})));v.append(p)},
@@ -108,6 +133,7 @@ study(v){const t=h('div','','big');t.id='clock';v.append(box(h('b','Focus timer'
 pages.voice=v=>{rooms.forEach(r=>{const inside=call===r,who=users.filter(u=>u.voice===r),b=box(h('b',r),h('small',who.length?who.map(u=>u.name).join(', '):'Empty room'));
   if(who.length)b.append(row(...who.map(u=>avatar(u))));
   if(inside)b.append(row(btn(muted?'mute':'voice',muted?'Unmute':'Mute','',()=>{muted=!muted;mic.getAudioTracks()[0].enabled=!muted;draw()}),h('button','Leave','on',()=>{hang();draw()})));
+  if(inside){const pad=h('div','','pads');[...Object.keys(LAUGH),...Object.keys(SFX)].filter(n=>n!=='Laugh').forEach(n=>pad.append(h('button',n,'',()=>io_.emit('sfx',{name:n}))));b.append(h('small','Change your voice'),row(...VOX.map(n=>h('button',n,vox===n?'on':'',()=>{vox=n;setFx();draw()}))),h('small','Sounds for the whole room'),pad)}
   else b.append(btn('voice','Join','go',()=>join(r)));v.append(b)})};
 function burn(cost,fx,msg,after){if(S.coins<cost)return toast('You need '+cost+' points');S.coins-=cost;if(after)after();save();head();burst(fx);beep(200,400,800,1200);toast(msg)}
 pages.events=v=>{
@@ -127,7 +153,9 @@ pages.shop=v=>{
   const a=h('div','','shop'),b=h('div','','shop');
   Object.entries(SK).forEach(([k,x])=>{const own=S.skins.includes(k),sw=h('span','','sw');sw.style.background='linear-gradient(90deg,'+x[2]+','+x[3]+')';const e=h('button',x[0]+' · '+(S.skin===k?'In use':own?'Use':x[1]),S.skin===k?'on':'',()=>buy('skins',k,x[1],()=>{S.skin=k;skin()}));e.prepend(sw);a.append(e)});
   Object.entries(TK).forEach(([k,c])=>{const own=S.toks.includes(k);b.append(btn(k,S.tok===k?'Wearing':own?'Wear':c+' points',S.tok===k?'on':'',()=>buy('toks',k,c,()=>{S.tok=k;io_.emit('status',{status:S.status,tok:k})})))});
-  v.append(box(h('b','Skins'),a),box(h('b','Tokens'),h('small','Your friends see your token.'),b))};
+  const c=h('div','','shop');
+  Object.entries(CH).forEach(([k,x])=>{const own=S.toks.includes(k),e=h('button',k+' · '+(S.tok===k?'Wearing':own?'Wear':x[0]),S.tok===k?'on':'',()=>buy('toks',k,x[0],()=>{S.tok=k;io_.emit('status',{status:S.status,tok:k})}));e.prepend(chr(k));c.append(e)});
+  v.append(box(h('b','Characters'),h('small','Owned characters also work as chat stickers.'),c),box(h('b','Skins'),a),box(h('b','Tokens'),h('small','Your friends see your token.'),b))};
 function tick(){const c=$('#clock');if(c)c.textContent=String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0')}
 function toggle(){beep(520,780);if(timer){clearInterval(timer);timer=null}else{S.status='Studying';const end=Date.now()+left*1000;timer=setInterval(()=>{left=Math.max(0,Math.round((end-Date.now())/1000));tick();if(!left){clearInterval(timer);timer=null;left=1500;burst('star');beep(523,784,1047);toast('Focus done! +25 XP');xp(25);if(tab==='study')draw()}},500)}draw()}
 function draw(){const v=$('#v');v.replaceChildren();pages[tab](v);
@@ -135,7 +163,7 @@ function draw(){const v=$('#v');v.replaceChildren();pages[tab](v);
   $('#snd').replaceChildren(ic(S.mute?'mute':'sound'))}
 $('#snd').onclick=()=>{S.mute=!S.mute;save();draw();beep(700)};
 const io_=io(),peers={};let me,msgs={},users=[],rooms=[],mic;
-function bubble(m){return add(h('div','',m.name===S.name?'msg mine':'msg'),h('b',m.name),h('span',m.text))}
+function bubble(m){const k=/^:(\w+):$/.exec(m.text)?.[1];return add(h('div','',m.name===S.name?'msg mine':'msg'),h('b',m.name),Object.hasOwn(CH,k||'')?chr(k):h('span',m.text))}
 function enter(){io_.emit('join',me,r=>{if(r.error){$('#err').textContent=r.error;return}$('#login').hidden=true;rooms=r.VOICE;msgs={};r.TEXT.forEach(c=>msgs[c]=r.msgs[c]||[]);S.room=msgs[S.room]?S.room:r.TEXT[0];io_.emit('status',{status:S.status,tok:S.tok});draw()})}
 $('#ln').value=S.name==='You'?'':S.name;
 $('#enter').onclick=()=>{S.name=$('#ln').value.trim();me={name:S.name,code:$('#lc').value};save();enter()};
@@ -144,13 +172,14 @@ io_.on('users',u=>{users=u;if(tab==='home'||tab==='voice')draw()});
 io_.on('msg',m=>{msgs[m.ch].push(m);if(tab==='chat'&&S.room===m.ch){$('#log').append(bubble(m));$('#v').scrollTop=1e9}if(m.name!==S.name)beep(880)});
 io_.on('invite',i=>{toast(i.name+' needs a player!');beep(784,988);burst('play')});
 async function join(r){hang();try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return toast('Allow the microphone (needs https)')}
-  call=r;muted=false;io_.emit('voice-join',{room:r});mark('call');xp(2);beep(440,660,880);draw()}
-function hang(){if(call)io_.emit('voice-leave');call=null;Object.keys(peers).forEach(drop);if(mic)mic.getTracks().forEach(t=>t.stop());mic=null}
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();await ac.resume();src=ac.createMediaStreamSource(mic);out=ac.createMediaStreamDestination();setFx();call=r;muted=false;io_.emit('voice-join',{room:r});mark('call');xp(2);beep(440,660,880);draw()}
+function hang(){if(call)io_.emit('voice-leave');call=null;Object.keys(peers).forEach(drop);if(src){src.disconnect();nodes.forEach(n=>{n.disconnect();if(n.stop)n.stop()});nodes=[];src=null}if(mic)mic.getTracks().forEach(t=>t.stop());mic=null}
 function peer(id){const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),a=new Audio();a.autoplay=true;$('#audios').append(a);peers[id]={p,a,q:[]};
-  mic.getTracks().forEach(t=>p.addTrack(t,mic));p.ontrack=e=>{a.srcObject=e.streams[0];a.play().catch(()=>{})};
+  out.stream.getTracks().forEach(t=>p.addTrack(t,out.stream));p.ontrack=e=>{a.srcObject=e.streams[0];a.play().catch(()=>{})};
   p.onicecandidate=e=>e.candidate&&io_.emit('signal',{to:id,data:{ice:e.candidate}});return peers[id]}
 function drop(id){if(!peers[id])return;peers[id].p.close();peers[id].a.remove();delete peers[id]}
 io_.on('left',drop);
+io_.on('sfx',d=>{if(Object.hasOwn(LAUGH,d.name)){laugh(d.name);burst('star')}else if(Object.hasOwn(SFX,d.name))beep(...SFX[d.name]);else return;toast(d.from+': '+d.name)});
 io_.on('peers',ids=>ids.forEach(async id=>{const {p}=peer(id);await p.setLocalDescription(await p.createOffer());io_.emit('signal',{to:id,data:{sdp:p.localDescription}})}));
 io_.on('signal',async({from,data})=>{if(!mic)return;const x=peers[from]||peer(from);
   if(data.ice){if(x.p.remoteDescription)await x.p.addIceCandidate(data.ice);else x.q.push(data.ice);return}
